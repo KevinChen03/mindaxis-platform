@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <title>控制台 - 智能心理平台</title>
+</head>
+<body class="container">
+    <nav>
+        <ul><li><strong>🧠 智能心理中枢</strong></li></ul>
+        <ul>
+            <li>👤 {{ user.username }} ({{ user.role }})</li>
+            <li><small>{{ user.account_email }}</small></li>
+            <li><a href="/logout" role="button" class="outline">退出登录</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        {% if user.role == 'patient' %}
+            <h2>🧑‍⚕️ 我的控制台</h2>
+            <div class="grid">
+                <article>
+                    <header>我的心理医生</header>
+                    {% for rel, doctor in binds %}
+                        {% if rel.status == 'bound' %}
+                            <p>✅ 已绑定医生：<strong>{{ doctor.username }}</strong></p>
+                        {% else %}
+                            <p>⌛ 正在等待 <strong>{{ doctor.username }}</strong> 医生的同意...</p>
+                        {% endif %}
+                    {% else %}
+                        <p>您还没有绑定专属心理医生。</p>
+                        <a href="/doctors" role="button" class="secondary">🔍 寻找专业医生</a>
+                    {% endfor %}
+                </article>
+                <article>
+                    <header>AI 智能测评</header>
+                    <a href="/assessment" role="button">🚀 开始新测评</a>
+                </article>
+            </div>
+
+            <article>
+                <h3>我的历史报告</h3>
+                <table role="grid">
+                    <thead><tr><th>测评时间</th><th>分享状态</th><th>操作</th></tr></thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                {% if report.is_shared %} <mark>已向医生公开</mark> {% else %} 仅自己可见 {% endif %}
+                            </td>
+                            <td>
+                                <form action="/share_report/{{ report.id }}" method="post" style="margin:0;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="outline" style="padding: 0.2rem 1rem;">
+                                        {% if report.is_shared %} 取消分享 {% else %} 🔒 授权分享 {% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3">暂无报告，快去测评吧！</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </article>
+
+            {% if user.role_request != 'doctor' %}
+                <form action="/apply_doctor" method="post" style="margin-top:2rem;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="outline secondary">申请升级为心理医生</button>
+                </form>
+            {% else %}
+                <p><small>⌛ 医生资质审核中...</small></p>
+            {% endif %}
+
+        {% elif user.role == 'doctor' %}
+            <h2>🩺 医生工作台</h2>
+            <div class="grid">
+                <article style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; border-radius: 8px; margin-bottom: 2rem;">
+                    <h3 style="color: white; margin-bottom: 0.5rem;">🤖 唤醒 Dr. Copilot 决策辅助大脑</h3>
+                    <p style="color: #e0e0e0; font-size: 0.9rem;">集成了您的私人知识库、患者病历与全网医学文献的超级 AI 助理。</p>
+                    <a href="/copilot" role="button" style="background-color: white; color: #1e3c72; border: none; font-weight: bold;">
+                        🚀 立即启动全能助理
+                    </a>
+                </article>
+                <article>
+                    <header>我的公开医生资料</header>
+                    <form action="/doctor_profile/update" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <label>学位 <input type="text" name="doctor_degree" value="{{ user.doctor_degree or '' }}" placeholder="如：应用心理学硕士"></label>
+                        <label>工作地点 <input type="text" name="doctor_workplace" value="{{ user.doctor_workplace or '' }}" placeholder="如：某某医院心理科 / 某某咨询中心"></label>
+                        <label>头衔 <input type="text" name="doctor_title" value="{{ user.doctor_title or '' }}" placeholder="如：心理咨询师 / 主治医师"></label>
+                        <label>擅长方向 <input type="text" name="doctor_specialty" value="{{ user.doctor_specialty or '' }}" placeholder="如：焦虑、抑郁、睡眠问题"></label>
+                        <label>简介 <textarea name="doctor_bio" rows="4" placeholder="用于患者选择医生时展示">{{ user.doctor_bio or '' }}</textarea></label>
+                        <button type="submit" class="outline">保存公开资料</button>
+                    </form>
+                </article>
+                <article style="background-color: #f1f8ff; border-left: 5px solid #0056b3;">
+                    <header style="color: #0056b3; margin-bottom: 0;">🧠 我的临床知识库 (RAG Ready)</header>
+                    <p style="margin-top: 0.5rem;">构建您的独家数字分身。在这里沉淀您的诊疗经验、话术模板与学术文献，为未来的专属 AI 助理提供强有力的专业知识支撑。</p>
+                    <a href="/knowledge_base" role="button" style="background-color: #0056b3; border: none;">进入知识库系统</a>
+                </article>
+                <article>
+                    <header>待处理申请</header>
+                    <ul>
+                    {% for rel, patient in pending_binds %}
+                        <li>
+                            {{ patient.username }} 请求绑定
+                            <form action="/accept_patient/{{ rel.id }}" method="post" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" style="padding: 0.1rem 0.5rem; font-size: 0.8rem;">同意</button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li>暂无新的申请</li>
+                    {% endfor %}
+                    </ul>
+                </article>
+                <article>
+                    <header>我的患者列表</header>
+                    <ul>
+                    {% for rel, patient in bound_patients %}
+                        <li>
+                            <strong>{{ patient.username }}</strong>
+                            <a href="/patient_file/{{ patient.id }}" role="button" class="outline" style="padding: 0.1rem 0.5rem; font-size: 0.8rem;">查看档案</a>
+                        </li>
+                    {% else %}
+                        <li>暂无绑定的患者</li>
+                    {% endfor %}
+                    </ul>
+                </article>
+            </div>
+
+        {% elif user.role == 'admin' %}
+            <h2>👑 管理员后台</h2>
+            <article>
+                <header>医生资质审批待办</header>
+                <table role="grid">
+                    <thead><tr><th>申请人账号</th><th>操作</th></tr></thead>
+                    <tbody>
+                        {% for app in doctor_applicants %}
+                        <tr>
+                            <td>{{ app.username }} <br><small>{{ app.account_email }}</small></td>
+                            <td>
+                                <form action="/approve_doctor/{{ app.id }}" method="post" style="margin:0;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" style="padding: 0.2rem 1rem;">✅ 予以通过</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="2">暂无待审批的医生申请</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </article>
+        {% endif %}
+    </main>
+</body>
+</html>

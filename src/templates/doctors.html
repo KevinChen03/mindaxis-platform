@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <title>寻找心理医生</title>
+</head>
+<body class="container">
+    <nav>
+        <ul><li><strong>🔍 平台认证医生名录</strong></li></ul>
+        <ul><li><a href="/dashboard">返回控制台</a></li></ul>
+    </nav>
+    <main>
+        <div class="grid">
+            {% for doc in doctors %}
+            <article>
+                <header>Dr. {{ doc.username }}</header>
+                <p>
+                    <strong>{{ doc.doctor_title or '认证心理医生' }}</strong>
+                    {% if doc.doctor_degree %}<br>学位：{{ doc.doctor_degree }}{% endif %}
+                    {% if doc.doctor_workplace %}<br>工作地点：{{ doc.doctor_workplace }}{% endif %}
+                    {% if doc.doctor_specialty %}<br>擅长方向：{{ doc.doctor_specialty }}{% endif %}
+                </p>
+                {% if doc.doctor_bio %}
+                    <p style="font-size: 0.9rem; color: var(--pico-muted-color);">{{ doc.doctor_bio }}</p>
+                {% endif %}
+                <form action="/request_bind/{{ doc.id }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">发送绑定申请</button>
+                </form>
+            </article>
+            {% else %}
+            <p>平台目前暂无认证医生入驻。</p>
+            {% endfor %}
+        </div>
+    </main>
+</body>
+</html>

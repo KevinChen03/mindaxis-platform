@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <title>档案管理 - {{ patient.username }}</title>
+    <style>
+        .report-card {
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--pico-muted-border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .report-card summary {
+            padding: 0.8rem 1rem;
+            background: var(--pico-card-sectioning-background-color);
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .report-card summary .badge {
+            font-size: 0.75rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 12px;
+            background: var(--pico-primary);
+            color: white;
+        }
+        .report-card summary .badge.has-note {
+            background: #10ad91;
+        }
+        .report-body {
+            padding: 1rem;
+        }
+        .note-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px dashed var(--pico-muted-border-color);
+        }
+        .note-section label {
+            font-weight: bold;
+            color: var(--pico-primary);
+        }
+        .note-section textarea {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .note-meta {
+            font-size: 0.8rem;
+            color: var(--pico-muted-color);
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body class="container">
+    <nav>
+        <ul><li><strong>📂 患者全生命周期档案: {{ patient.username }}</strong></li></ul>
+        <ul><li><a href="/dashboard" role="button" class="outline">返回工作台</a></li></ul>
+    </nav>
+
+    <div class="grid">
+        <article>
+            <header>👤 基础资料</header>
+            <form action="/update_patient_profile/{{ patient.id }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label>昵称 <input type="text" name="nickname" value="{{ patient.nickname }}"></label>
+                <div class="grid">
+                    <label>年龄 <input type="number" name="age" value="{{ patient.age }}"></label>
+                    <label>性别 <input type="text" name="gender" value="{{ patient.gender }}"></label>
+                </div>
+                <label>电话 <input type="tel" name="phone" value="{{ patient.phone }}"></label>
+                <label>邮箱 <input type="email" name="email" value="{{ patient.email }}"></label>
+                <label>身份备注 <input type="text" name="identity_info" value="{{ patient.identity_info }}"></label>
+                <button type="submit" class="contrast">💾 更新资料</button>
+            </form>
+        </article>
+
+        <article>
+            <header>📊 测评报告与督导笔记</header>
+            {% if reports %}
+                <p style="color: var(--pico-muted-color); font-size: 0.85rem;">
+                    📌 每份报告均可独立撰写临床督导笔记，笔记仅您本人可见
+                </p>
+                {% for r in reports %}
+                <details class="report-card" {% if loop.first %}open{% endif %}>
+                    <summary>
+                        <span>📋 {{ r.created_at.strftime('%Y-%m-%d %H:%M') }} 测评报告</span>
+                        {% set note = report_notes.get(r.id) %}
+                        {% if note and note.note_content.strip() %}
+                            <span class="badge has-note">已有笔记</span>
+                        {% else %}
+                            <span class="badge">待记录</span>
+                        {% endif %}
+                    </summary>
+                    <div class="report-body">
+                        <!-- 报告原文 -->
+                        <div style="white-space: pre-wrap; line-height: 1.7; font-size: 0.9rem; max-height: 300px; overflow-y: auto; background: #f8f9fa; padding: 0.8rem; border-radius: 6px; margin-bottom: 0.5rem;">
+                            {{ r.content[:800] }}{% if r.content|length > 800 %}... <a href="/view_report/{{ r.id }}" target="_blank">[查看完整报告]</a>{% endif %}
+                        </div>
+                        <a href="/view_report/{{ r.id }}" target="_blank" role="button" class="outline secondary" style="font-size: 0.8rem; padding: 0.2rem 0.8rem;">👁️ 全屏查看报告</a>
+
+                        <!-- 督导笔记区域 -->
+                        <div class="note-section">
+                            <label>📝 临床督导笔记</label>
+                            {% set note = report_notes.get(r.id) %}
+                            {% if note %}
+                                <div class="note-meta">最后更新：{{ note.updated_at.strftime('%Y-%m-%d %H:%M') if note.updated_at else note.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                            {% endif %}
+                            <form action="/save_note/{{ r.id }}" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <textarea name="note_content" rows="6" placeholder="针对本次测评的临床观察、分析、干预建议...">{% if note %}{{ note.note_content }}{% endif %}</textarea>
+                                <button type="submit" style="margin-top: 0.5rem;">💾 保存笔记</button>
+                            </form>
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--pico-muted-color);">暂无授权分享的报告，等待患者分享测评结果</p>
+            {% endif %}
+        </article>
+    </div>
+</body>
+</html>

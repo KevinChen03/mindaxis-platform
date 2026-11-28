@@ -1,0 +1,36 @@
+# Pinned versions captured from the working Windows env (Python 3.12) on 2026-06-07.
+# Use this for a reproducible install on the Mac:  pip install -r requirements-lock.txt
+# The langchain/langgraph stack moves fast — these pins avoid "works here, breaks there".
+
+# --- Web framework ---
+fastapi==0.136.1
+uvicorn[standard]==0.46.0
+starlette==1.0.0
+python-multipart==0.0.28
+jinja2==3.1.6
+itsdangerous==2.2.0
+pydantic==2.13.4
+
+# --- DB / persistence ---
+sqlalchemy==2.0.49
+# psycopg[binary]==3.*   # only needed if you switch DATABASE_URL to Postgres; unused with default SQLite
+
+# --- Config / files ---
+python-dotenv==1.2.2
+pdfplumber==0.11.9
+python-docx==1.2.0
+
+# --- LLM / agent stack (pinned together — do not mix versions) ---
+langchain==1.2.18
+langchain-core==1.4.0
+langchain-openai==1.2.1
+langgraph==1.1.10
+langsmith==0.8.3
+openai==2.36.0
+
+# --- Tools ---
+duckduckgo-search==8.1.1
+
+# --- Legacy Streamlit agents (agent.py / doctor_copilot.py); the main app does NOT need these.
+#     Keep if you still run the standalone Streamlit pages, otherwise you can omit to slim the install.
+streamlit==1.57.0

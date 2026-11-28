@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <title>测评报告详情</title>
+</head>
+<body>
+    <main class="container" style="max-width: 800px; padding: 2rem 0;">
+        <hgroup>
+            <h1>心理测评综合报告</h1>
+            <p>测评时间：{{ report.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+        </hgroup>
+        <article style="background: white; border-top: 5px solid #10ad91;">
+            <div style="white-space: pre-wrap; line-height: 1.8; color: #333; font-size: 1.1rem;">
+                {{ report.content }}
+            </div>
+        </article>
+        <button onclick="window.close()" class="outline">关闭本页</button>
+    </main>
+</body>
+</html>
